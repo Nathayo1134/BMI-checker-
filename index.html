@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>BMI AI App</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #0f172a;
+      color: white;
+      text-align: center;
+    }
+
+    .card {
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 12px;
+      width: 320px;
+      margin: 40px auto;
+    }
+
+    input {
+      width: 90%;
+      padding: 10px;
+      margin: 10px;
+      border-radius: 6px;
+      border: none;
+    }
+
+    button {
+      padding: 10px;
+      width: 95%;
+      border: none;
+      border-radius: 6px;
+      background: #22c55e;
+      color: white;
+      cursor: pointer;
+    }
+
+    #dashboard { display: none; }
+
+    canvas {
+      background: white;
+      margin-top: 15px;
+      border-radius: 10px;
+    }
+
+    .small { font-size: 13px; }
+  </style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div class="card" id="login">
+  <h2>Login</h2>
+  <input id="username" placeholder="Enter username">
+  <button onclick="login()">Enter</button>
+</div>
+
+<!-- DASHBOARD -->
+<div class="card" id="dashboard">
+  <h2 id="welcome"></h2>
+
+  <p>Height: <span id="hVal">170</span> cm</p>
+  <input type="range" id="height" min="100" max="220" value="170" oninput="hVal.innerText=this.value">
+
+  <p>Weight: <span id="wVal">70</span> kg</p>
+  <input type="range" id="weight" min="30" max="150" value="70" oninput="wVal.innerText=this.value">
+
+  <button onclick="calculateBMI()">Check BMI</button>
+
+  <div id="result"></div>
+  <div id="ai" class="small"></div>
+
+  <canvas id="chart" width="300" height="200"></canvas>
+
+  <div id="history" class="small"></div>
+
+  <button onclick="logout()">Logout</button>
+</div>
+
+<script>
+let chart;
+let currentUser;
+
+// LOGIN SYSTEM
+function login() {
+  let username = document.getElementById("username").value;
+  if (!username) return alert("Enter username");
+
+  localStorage.setItem("currentUser", username);
+  currentUser = username;
+
+  showDashboard();
+}
+
+function logout() {
+  localStorage.removeItem("currentUser");
+  location.reload();
+}
+
+function showDashboard() {
+  document.getElementById("login").style.display = "none";
+  document.getElementById("dashboard").style.display = "block";
+  document.getElementById("welcome").innerText = "Welcome, " + currentUser;
+
+  showHistory();
+}
+
+// BMI LOGIC
+function calculateBMI() {
+  let height = document.getElementById("height").value / 100;
+  let weight = document.getElementById("weight").value;
+
+  let bmi = weight / (height * height);
+  let status = "";
+
+  if (bmi < 18.5) status = "Underweight";
+  else if (bmi < 25) status = "Normal";
+  else if (bmi < 30) status = "Overweight";
+  else status = "Obese";
+
+  document.getElementById("result").innerHTML =
+    "BMI: <b>" + bmi.toFixed(2) + "</b> | " + status;
+
+  generateAI(bmi, status);
+  saveHistory(bmi, status);
+  drawChart(bmi);
+}
+
+// “AI” SUGGESTIONS (smart rules)
+function generateAI(bmi, status) {
+  let msg = "";
+
+  if (status === "Underweight") {
+    msg = "AI: Increase calorie intake, focus on protein & strength training.";
+  } else if (status === "Normal") {
+    msg = "AI: Maintain balance. Light exercise + good diet = longevity.";
+  } else if (status === "Overweight") {
+    msg = "AI: Reduce sugar, increase cardio 3x weekly.";
+  } else {
+    msg = "AI: High risk detected. Start daily activity + consult a professional.";
+  }
+
+  document.getElementById("ai").innerText = msg;
+}
+
+// CHART
+function drawChart(bmi) {
+  const ctx = document.getElementById('chart').getContext('2d');
+
+  if (chart) chart.destroy();
+
+  chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['BMI'],
+      datasets: [{ data: [bmi] }]
+    }
+  });
+}
+
+// SAVE USER HISTORY
+function saveHistory(bmi, status) {
+  let key = "bmi_" + currentUser;
+  let data = JSON.parse(localStorage.getItem(key)) || [];
+
+  data.push({ bmi: bmi.toFixed(2), status });
+
+  localStorage.setItem(key, JSON.stringify(data));
+  showHistory();
+}
+
+// SHOW HISTORY
+function showHistory() {
+  let key = "bmi_" + currentUser;
+  let data = JSON.parse(localStorage.getItem(key)) || [];
+
+  let div = document.getElementById("history");
+  div.innerHTML = "<b>Your History:</b><br>";
+
+  data.slice(-5).reverse().forEach(x => {
+    div.innerHTML += x.bmi + " (" + x.status + ")<br>";
+  });
+}
+
+// AUTO LOGIN
+window.onload = function() {
+  let saved = localStorage.getItem("currentUser");
+  if (saved) {
+    currentUser = saved;
+    showDashboard();
+  }
+};
+</script>
+
+</body>
+</html>
